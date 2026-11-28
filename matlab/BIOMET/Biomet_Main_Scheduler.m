@@ -9,10 +9,13 @@ function Biomet_Main_Scheduler
 %
 %
 % Zoran Nesic           File created:       Feb 12, 2024
-%                       Last modification:  May 17, 2026
+%                       Last modification:  Oct xx, 2026
 
 % Revisions:
 %
+% Oct xx, 2026 (Zoran)
+%   - Changed the time of Picarro downloads from hourX=1 to hourX=10
+%   - after Picarro processing program now goes to cd "d:\Matlab" not to "d:\"
 % May 17, 2026 (Zoran)
 %   - changed data drive name back to T:\
 % Apr 21, 2026 (Zoran)
