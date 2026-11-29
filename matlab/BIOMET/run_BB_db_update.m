@@ -3,11 +3,14 @@ function run_BB_db_update(yearIn,sites)
 %
 %
 % Zoran Nesic           File created:               2019
-%                       Last modification:  May 21, 2024
+%                       Last modification:  Nov 29, 2026
 
 %
 % Revisions:
 %
+% Nov 29, 2026 (Zoran)
+%   - changed the way the pictures are taken. It now uses the standard 
+%     test of potential radiation > 50 W instead of time of the day.
 % May 21, 2024 (Zoran)
 %   - Removed BBS site from the defaults
 % Feb 26, 2024 (Zoran)
@@ -65,14 +68,35 @@ for cntStr = sites
         case 'DSM'
             %Photo_Download(sites,[]);
             netCam_Link = 'http://173.181.139.5:4925/netcam.jpg';
-            Call_WebCam_Picture(siteID,netCam_Link)
+            latIn  =   49.131253; % RBM
+            longIn = -123.196366; % RBM
+            % take a picture
+            siteUTCtime = convert_PCtime2UTC;   
+            if potential_radiation(siteUTCtime,latIn,-longIn) > 50 && minute(datetime)<30
+                dtStart = datetime;
+                fprintf('  Taking %s Phenocam picture. %s\n',siteID,dtStart);
+                hourIn = hour(datetime);
+                
+                take_Phenocam_picture(siteID,netCam_Link,hourIn);  
+                fprintf('Finished. (Duration: %s)\n',datetime-dtStart);
+            end
         case 'RBM'
             %Photo_Download(sites,[]);
             netCam_Link = 'http://173.181.139.4:4925/netcam.jpg';
-            Call_WebCam_Picture(siteID,netCam_Link)
+            latIn  =   49.131253; % RBM
+            longIn = -123.196366; % RBM
+            % take a picture
+            siteUTCtime = convert_PCtime2UTC;   
+            if potential_radiation(siteUTCtime,latIn,-longIn) > 50 && minute(datetime)<30
+                dtStart = datetime;
+                fprintf('  Taking %s Phenocam picture. %s\n',siteID,dtStart);
+                hourIn = hour(datetime);
+                
+                take_Phenocam_picture(siteID,netCam_Link,hourIn);  
+                fprintf('Finished. (Duration: %s)\n',datetime-dtStart);
+            end
         otherwise
     end
-
     %Run quick daily total calculation for Pascal (DUC)
     try
         switch siteID
