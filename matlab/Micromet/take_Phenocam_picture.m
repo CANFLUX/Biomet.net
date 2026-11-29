@@ -1,15 +1,16 @@
-function take_Phenocam_picture(siteID,netCam_Link,pictureTakingHours)
+function take_Phenocam_picture(siteID,netCam_Link,~)
 % take_Phenocam_picture - calls WebCam_Picture.m with appropriate input
 % parameters.
 %
 % (c) Zoran Nesic               File created:       May  6, 2024
-%                               Last modification:  May  6, 2024
+%                               Last modification:  Nov 28, 2026
 
 % Revisions
 %
-arg_default('pictureTakingHours',5:22);
+% Nov 28, 2026 (Zoran)
+%   - adjusted to work with the new version of WebCam_Picture.
+%     It doesn't use pictureTakingHours any more and it passes
+%     the Sites folder
+
 pthSites = biomet_sites_default;
-
-out_path = fullfile(pthSites,siteID,'Phenocam',[siteID '_']);
-
-WebCam_Picture(pictureTakingHours,netCam_Link,out_path);
+WebCam_Picture(datetime,siteID,netCam_Link,pthSites);
