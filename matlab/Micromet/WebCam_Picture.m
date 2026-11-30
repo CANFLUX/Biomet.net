@@ -1,40 +1,52 @@
-function WebCam_Picture(pictureHour,netCam_Link,fileNamePrefix)
+function WebCam_Picture(dateIn,siteID,netCam_Link,filePath)
 % WebCam_Picture - take picture using a NetCam camera
 %
 % Inputs:
-%   pictureHour    -        array of hours when pictures should be taken
-%   netCam_Link    -        link to the web cam image
-%   fileNamePrefix -        output file name path and prefix
+%   dateIn          -        date of when the picture is being taken
+%   siteID          -
+%   netCam_Link     -        link to the web cam image
+%   filePath        -        output file path (usually Sites folder)
+%
+%  Function takes a picture, puts it into the filePath/siteID/Phenocam/yyyy folder
+%  and makes an additional copy named filePath/siteID/Phenocam/siteID_current.jph.
 %
 % Example:
 %
-% WebCam_Picture(6:2:18,'http://192.168.1.151/netcam.jpg','d:\met-data\Pictures\HDF11_')
-% takes pictures from 6am to 6pm every two hours.  Camera IP is
-% 192.168.1.151. The file names will be created as
-% d:\met-data\Pictures\HDF11_yyyymmddhh.jpg
 %
 % (c) Zoran Nesic               File created:       Mar 19, 2012
-%                               Last modification:  Mar 19, 2012
+%                               Last modification:  Nov 28, 2026
 %
 
 % Revisions:
 %
+% Nov 28, 2026 (Zoran)
+%   - Full revision. It's now standalone, it doesn't check the hours 
+%     (that's done in run_TAB_db_update if needed) and requires the path
+%     to the main Phenocam folder (usually ../Sites/siteID/Phenocam).
+%     The dateIn can be either datetime or datenum. 
+%     The outputs go into separate year folders (siteID/Phenocam/yyyy)
+%     while a copy of the "current" picture is stored directly in siteID/Phenocam
+%
 
-
-dateX = datevec(now);
-
-% Save new figure only during specified time period 
-% and only if time is in the first 30 minutes of the hour (one picture per
-% hour)
-if any(dateX(4)==pictureHour) && dateX(5) < 30
-    tmp = datestr(fr_round_time(now,'hour',3),30);
-
-    fileNameSufix = [tmp([1:8 10:11]) '.jpg'];
-    fileName = [fileNamePrefix fileNameSufix];
-    try
-        % first create the current image
-        urlwrite(netCam_Link,fileName);
-        % make another copy of the same image for web page uploads
-        copyfile(fileName,[fileNamePrefix 'current.jpg'],'f');
+if ~isdatetime(dateIn)
+    % assume it's datenum and convert
+    dateIn = datetime(dateIn,'ConvertFrom','datenum');
+end
+% round up to the current hour
+dateIn = dateshift(dateIn, 'start', 'hour');
+fileName = [siteID '_' char(dateIn,'yyyyMMddHH') '.jpg'];
+fullFileName = fullfile(filePath,siteID,'Phenocam',string(dateIn,'yyyy'),fileName);
+try
+    % make sure the folder exists. If not make it
+    if ~exist(fileparts(fullFileName),'dir')
+        mkdir(fileparts(fullFileName));
     end
+    % first create the current image
+    websave(fullFileName,netCam_Link);
+    % make another copy of the same image for web page uploads
+    currentFullFileName = fullfile(filePath,siteID,'Phenocam',[siteID '_current.jpg']);
+    copyfile(fullFileName,currentFullFileName,'f');
+catch ME
+    %
+    fprintf(2,'Unable to take or save picture: %s\n',fullFileName);
 end
