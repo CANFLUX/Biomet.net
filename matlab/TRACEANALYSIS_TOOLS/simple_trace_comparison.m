@@ -103,7 +103,11 @@ ylims = [pcts(2)-4.*(pcts(2)-pcts(1)) pcts(2)+4.*(pcts(3)-pcts(2))];
 plot(xlims, xlims,'k-') % Add 1:1 line
 fit = linreg(input1(idx), input2(idx));
 plot(xlims, fit(1).*xlims+fit(2), 'k--') % Add linear regression
-set(gca,'xlim',xlims,'ylim',ylims)
+try
+    set(gca,'xlim',xlims,'ylim',ylims)
+catch
+    set(gca,'xlim',xlims','ylim',[min(input2) max(input2)])
+end
 set(gca,'xminortick','on','YMinorTick','on','xgrid','on','ygrid','on')
 xlabel_str = options.input1.name;
 if ~strcmp(options.input1.units,'')
