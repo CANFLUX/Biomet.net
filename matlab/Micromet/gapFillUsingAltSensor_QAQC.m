@@ -17,10 +17,9 @@ function gapFillUsingAltSensor_QAQC(siteID,yearIn,minR2)
 
 
 arg_default('minR2',0)     % pause on each plot. Otherwise plots when R2< minR2
-if ~isempty(findobj('Type', 'figure', 'Name','gapFillUsingAltSensor_QAQC' ))
-    % close Fig 1 if opened
-    close(1)
-end
+
+% close qaqc figure if opened
+close(findobj('Type', 'figure', 'Name','gapFillUsingAltSensor_QAQC' ))    
 
 allTraces1 = readIniFileDirect(yearIn,siteID,1);
 allTraces2 = readIniFileDirect(yearIn,siteID,2);
@@ -34,8 +33,8 @@ for cntTraces = 1:length(allTraces2)
         %fprintf('%3d - %s\n',cntTraces,strEva);
         indSt = strfind(strEva,cmdPatt);
         if ~isempty(indSt)
-            indEnd = strfind(strEva(indSt+length(cmdPatt)+1:end),')');
-            subStr = strEva(indSt+length(cmdPatt)+(1:indEnd-1));
+            indEnd = strfind(strEva(indSt(1)+length(cmdPatt)+1:end),')');
+            subStr = strEva(indSt(1)+length(cmdPatt)+(1:indEnd(1)-1));
             tmp = split(subStr,',');
             [mainTraceFileName,~,~] = find_clean_trace_path(tmp(1),allTraces1);
             altTraceFileName  = find_clean_trace_path(tmp(2),allTraces1);
@@ -49,9 +48,7 @@ for cntTraces = 1:length(allTraces2)
     end
 end
 if cntBadTraces == 0
-    if ~isempty(findobj('Type', 'figure', 'Name','gapFillUsingAltSensor_QAQC' ))
-        close(1)
-    end
+    close(findobj('Type', 'figure', 'Name','gapFillUsingAltSensor_QAQC' ))    
     fprintf('All traces are within given parameters: R2 > %6.3f\n',minR2);
 end
 
