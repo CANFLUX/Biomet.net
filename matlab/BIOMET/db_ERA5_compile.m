@@ -162,8 +162,10 @@ for i=1:length(varStr_file)
                     %   calculated at a later point.
                 case 'ssrd'
                     if strcmp(interpStr,'yes')
-                        data = [diff(data); 0]; % Convert to hourly from accumulated
-                        data(data<0) = 0;
+                        data_cum = data; % Cumulative data (cumulative on a daily basis)
+                        data = [data_cum(1); diff(data_cum)]; % Convert to hourly from accumulated
+                        idx = find(data<0);
+                        data(idx) = data_cum(idx+1);
                     end
                     data = data./3600; % Convert to W m^-2
                 case 'sp'

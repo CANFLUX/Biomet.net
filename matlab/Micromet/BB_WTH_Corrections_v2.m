@@ -174,7 +174,7 @@ function [Corrected_WTD] = BB_WTH_Corrections_v2(SiteID,db_year,well_number,insp
             %   minimal and position of the logger relative to a fixed
             %   datum being unchanged.
             p = robustfit(full_tv(Obs),WTD_man(Obs)+WTH(Obs));
-            Full_Offset = p(1).*full_tv + p(2);
+            Full_Offset = p(2).*full_tv + p(1);
     end
     WTD_cont_drift_corrected = Full_Offset-WTH;
 
