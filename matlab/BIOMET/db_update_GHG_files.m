@@ -21,11 +21,17 @@ function structConfig = db_update_GHG_files(dateIn,siteID,hfPath,flagSave,dbPath
 %
 %
 % (c) Zoran Nesic                   File created:       Feb 16, 2026
-%                                   Last modification:  Mar  1, 2026
+%                                   Last modification:  Sep 25, 2026
 %
 
 % Revisions:
 %
+% Sep 25, 2026 (Zoran)
+%   - Bug fix: the function can now join two dissimilart GHG structures.
+%              This happens when SmartFlux changes the way it saves data.
+% Sep 21, 2026 (Zoran)
+%   - Added try-catch when reading GHG files to avoid one bad GHG file
+%     interrupting the run.
 % Mar 1, 2026 (Zoran)
 %   - BugFix: Stopped the function from trying to save the database when 0 GHG files are found
 % Feb 24, 2026 (Zoran)
@@ -50,12 +56,24 @@ if tst~=1
             for cntFile=1:length(allFiles)
                 startTime = datetime;
                 pathToGHGfile = fullfile(allFiles(cntFile).folder,allFiles(cntFile).name);
-                [~,~,~,~,structConfigTmp] = fr_read_GHG_file(pathToGHGfile);
-                %dataOut(cntFile) = dataOutTmp;
-                cntData = cntData + 1;
-                structConfig(cntData) = structConfigTmp; %#ok<AGROW>
-                if flagVerbose
-                    fprintf('     Done: %s (%4.1f sec )\n',pathToGHGfile,seconds(datetime-startTime));
+                try
+                    [~,~,~,~,structConfigTmp] = fr_read_GHG_file(pathToGHGfile);
+                    %dataOut(cntFile) = dataOutTmp;
+                    %cntData = cntData + 1;
+                    %structConfig(cntData) = structConfigTmp; %#ok<AGROW>
+                    if cntData == 0
+                        structConfig = structConfigTmp;
+                    else
+                        structConfig = incrementStructArray(structConfig,structConfigTmp);
+                    end
+                    cntData = length(structConfig);
+                    if flagVerbose
+                        fprintf('     Done: %s (%4.1f sec )\n',pathToGHGfile,seconds(datetime-startTime));
+                    end
+                catch ME
+                    if flagVerbose
+                        fprintf(2,'     *** Error while processing: %s\n',pathToGHGfile);
+                    end
                 end
             end
 %            save(['structConfig_' siteID '_' num2str(year(currentDay))] ,'structConfig')
@@ -68,7 +86,7 @@ if tst~=1
         fprintf('  Loaded data from %d GHG files in %4.1f seconds\n',cntData,seconds(datetime-startTime0));
     end
 else
-    load (['structConfig_test_' num2str(year(dateIn(end)))]);
+    load (['structConfig_test_' num2str(year(dateIn(end)))]); %#ok<LOAD>
 end
 if flagSave && cntData > 0
     % convert structConfig from type 0 to type 1
@@ -186,4 +204,27 @@ function logString (msgIn)
     if fid >0
         fprintf(fid,'%s\n',msgIn);
         fclose(fid);
+    end
+
+function z = incrementStructArray(x,y)
+   
+    N = length(x);
+    z = x;
+    try
+        fn = union(fieldnames(z), fieldnames(y));
+        
+        for k = 1:numel(fn)
+            f = fn{k};
+            
+            if ~isfield(z, f)
+                [z.(f)] = deal([]);
+            end
+            
+            if ~isfield(y, f)
+                [y.(f)] = deal([]);
+            end
+        end
+        z(N+1) = y;
+    catch ME
+        fprintf(2,'  The current GHG structure could not be added. Dissimilar GHG structures.\n')
     end
