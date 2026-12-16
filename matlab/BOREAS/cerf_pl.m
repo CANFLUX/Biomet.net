@@ -12,6 +12,9 @@ function [t,x] = cerf_pl(ind, yearIn, siteID, select, fig_num_inc,flgPause)
 
 % Revisions:
 %
+% December 12, 2026 (Inbar)
+%   - Added flow rate plot
+% 
 % Oct 22, 2026 (Zoran & Inbar)
 %   - Added air pressure plot, pressure drop
 % Oct 2, 2026 (Zoran)
@@ -49,7 +52,7 @@ ind = find( t >= st & t <= ed );                    % extract the requested peri
 t = t(ind);
 fig_num = 1 - fig_num_inc;
 
-colordef white
+%colordef white
 
 allAxes = [];
 indAxes = 0;
@@ -251,6 +254,19 @@ x = plt_msig( trace_path, ind, trace_name, trace_legend, yearIn, trace_units, y_
 indAxes = indAxes+1; allAxes(indAxes) = gca;
 
 %----------------------------------------------------------
+% Flow Rate
+%----------------------------------------------------------
+trace_name  = sprintf('%s: %s',siteID,'Flow rate');
+coeffSign = 0;
+trace_path  = char( fullfile(pthSite,'Met','LI710D_6')...
+                   );
+trace_units = 'Flow (cm^3/min)';
+y_axis      = [0 275];
+fig_num = fig_num + fig_num_inc;
+x = plt_msig( trace_path, ind, trace_name, trace_legend, yearIn, trace_units, y_axis, t, fig_num ); 
+indAxes = indAxes+1; allAxes(indAxes) = gca;
+
+%----------------------------------------------------------
 % Pressures
 %----------------------------------------------------------
 trace_name  = sprintf('%s: %s',siteID,'Pressures');
@@ -264,6 +280,7 @@ y_axis      = [];
 fig_num = fig_num + fig_num_inc;
 x = plt_msig( trace_path, ind, trace_name, trace_legend, yearIn, trace_units, y_axis, t, fig_num ); 
 indAxes = indAxes+1; allAxes(indAxes) = gca;
+
 
 %----------------------------------------------------------
 % Pressure drop
