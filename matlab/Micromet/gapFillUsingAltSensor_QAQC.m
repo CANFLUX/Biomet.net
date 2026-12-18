@@ -9,7 +9,7 @@ function gapFillUsingAltSensor_QAQC(siteID,yearIn,minR2)
 % Outputs:          - none
 %
 % Zoran Nesic                       File created:       Dec  9, 2026
-%                                   Last modification:  Dec  9, 2026
+%                                   Last modification:  Dec 17, 2026
 
 %
 % Revisions:
@@ -21,6 +21,24 @@ arg_default('minR2',0)     % pause on each plot. Otherwise plots when R2< minR2
 % close qaqc figure if opened
 close(findobj('Type', 'figure', 'Name','gapFillUsingAltSensor_QAQC' ))    
 
+% Load all data into the memory space
+% Create ini file paths
+pth_proc = setFolderSeparator(fullfile(db_pth_root,'Calculation_Procedures\TraceAnalysis_ini',siteID,''));
+ini_file_first  = fullfile(pth_proc,[siteID '_FirstStage.ini']);
+%ini_file_second = fullfile(pth_proc,[siteID '_SecondStage.ini']);
+trace_str = read_data(yearIn, siteID, ini_file_first);
+
+% Get all non-empty traces put in the workspace trace_str().data 
+for cntTr = 1:length(trace_str)
+    if ~isempty(trace_str(cntTr).data)
+        strTmp = [trace_str(cntTr).variableName sprintf(' = trace_str(%d).data;',cntTr) ];       
+        eval(strTmp)
+    end
+end
+
+% add clean_tv just in case
+clean_tv = read_bor(fullfile(biomet_path(yearIn,siteID,'Flux'),'clean_tv'),8);
+
 allTraces1 = readIniFileDirect(yearIn,siteID,1);
 allTraces2 = readIniFileDirect(yearIn,siteID,2);
 
@@ -29,6 +47,8 @@ fprintf('\n\n\n');
 cntBadTraces = 0;
 for cntTraces = 1:length(allTraces2)
     strEva = allTraces2(cntTraces).ini.Evaluate1;
+    % Evaluate all eval lines
+    eval(strEva);
     if contains(strEva,cmdPatt,'IgnoreCase',true)       
         %fprintf('%3d - %s\n',cntTraces,strEva);
         indSt = strfind(strEva,cmdPatt);
@@ -36,9 +56,20 @@ for cntTraces = 1:length(allTraces2)
             indEnd = strfind(strEva(indSt(1)+length(cmdPatt)+1:end),')');
             subStr = strEva(indSt(1)+length(cmdPatt)+(1:indEnd(1)-1));
             tmp = split(subStr,',');
-            [mainTraceFileName,~,~] = find_clean_trace_path(tmp(1),allTraces1);
-            altTraceFileName  = find_clean_trace_path(tmp(2),allTraces1);
-            modelFit = qaqc_gapfilling(mainTraceFileName, altTraceFileName,minR2);
+            mainTraceName = char(tmp(1));
+            if ~exist(mainTraceName,'var')
+                [mainTraceData,~,~] = find_clean_trace_path(tmp(1),allTraces1);
+            else
+                mainTraceData = eval(mainTraceName);
+            end
+            altTraceName = char(tmp(2));
+            if ~exist(altTraceName,'var')
+                altTraceData  = find_clean_trace_path(altTraceName,allTraces1);
+            else
+                altTraceData = eval(altTraceName);
+            end
+            modelFit = qaqc_gapfilling(clean_tv,mainTraceData, altTraceData,minR2,...
+                                       mainTraceName,altTraceName);
             if modelFit.Rsquared.Ordinary < minR2
                 pause
                 cntBadTraces = cntBadTraces + 1 ;
@@ -53,29 +84,21 @@ if cntBadTraces == 0
 end
 
 %------------------------------------------------------------------------------
-function [cleanTracePath,yearIn,siteID ] = find_clean_trace_path(traceName,traces1stStage)
+function [cleanTraceData,yearIn,siteID ] = find_clean_trace_path(traceName,traces1stStage)
     allNames1stStage = {traces1stStage.variableName};
     indTraceName = find(contains(allNames1stStage,traceName));
     siteID = traces1stStage(indTraceName).SiteID;
     measurementType = traces1stStage(indTraceName(1)).ini.measurementType;
     yearIn = traces1stStage(indTraceName).Year;
-    cleanTracePath = char(fullfile(biomet_database_default, num2str(yearIn),siteID,measurementType,'Clean',traceName));
-
+    cleanTraceData = read_bor(char(fullfile(biomet_database_default, num2str(yearIn),siteID,measurementType,'Clean',traceName)));
 
 %------------------------------------------------------------------------------
-function modelFit = qaqc_gapfilling(mainTraceFileName, altTraceFileName,minR2)  
+function modelFit = qaqc_gapfilling(tv, mainTrace, secondaryTrace,minR2,mainTraceName,altTraceName)  
 
-    [mainTracePath,mainTraceName] = fileparts(mainTraceFileName);
-    [~, altTraceName]             = fileparts(altTraceFileName);
-
+    
     stdMult = 3;
-    
-    
-    tv=read_bor(fullfile(mainTracePath,'clean_tv'),8);
     tv_dt = datetime(tv,'convertfrom','datenum');
-    
-    mainTrace          = read_bor(mainTraceFileName);
-    secondaryTrace     = read_bor(altTraceFileName);
+
     [mainTrace_filtered,secondaryTrace_filtered, ~,p2, ~]= ta_clean_1to1_trace(mainTrace,secondaryTrace,stdMult,[],[]);
     modelFit = fitlm(mainTrace_filtered,secondaryTrace_filtered);
 
@@ -91,8 +114,8 @@ function modelFit = qaqc_gapfilling(mainTraceFileName, altTraceFileName,minR2)
     
         lin_coord = [min(mainTrace) max(mainTrace)];
         subplot(1,2,1)
-        plot(mainTrace,secondaryTrace,'.',...
-            mainTrace_filtered,secondaryTrace_filtered,'.',...
+        plot(secondaryTrace,mainTrace,'.',...
+            secondaryTrace_filtered,mainTrace_filtered,'.',...
             lin_coord,polyval(p2,lin_coord),'LineWidth',2)
         axis square
         xlim([ min([mainTrace ;secondaryTrace]) max([mainTrace ; secondaryTrace])]);
@@ -106,7 +129,10 @@ function modelFit = qaqc_gapfilling(mainTraceFileName, altTraceFileName,minR2)
         
         %
         subplot(1,2,2)
-        plot(tv_dt,mainTrace,'.',tv_dt,secondaryTrace,'.')
+        plot(tv_dt,mainTrace,'.','MarkerSize',12)
+        hold on
+        plot(tv_dt,secondaryTrace,'.','MarkerSize',6)
+        hold off
         zoom on
         grid on
         legend(mainTraceName,altTraceName,'Interpreter','none')
