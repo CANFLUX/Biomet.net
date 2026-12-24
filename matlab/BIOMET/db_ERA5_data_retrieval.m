@@ -17,8 +17,9 @@ function db_ERA5_data_retrieval(siteID,dateStart,dateEnd,biometPath,type)
 % db_ERA5_data_retrieval('DSM','2024-01-01','2025-12-31')
 %
 % --> Command line for boundary layer height. It is downloaded as a spatial
-%       data set which is a much slower API process.
-% db_ERA5_data_retrieval('DSM','2024-01-01','2025-12-31','boundary_layer_height')
+%       data set which is a much slower API process. See 'getVarList' at
+%       the bottom of this file to see other available ERA5 land variables.
+% db_ERA5_data_retrieval('DSM','2024-01-01','2025-12-31',[],'boundary_layer_height')
 %
 %==========================================================================
 
