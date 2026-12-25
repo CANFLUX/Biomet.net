@@ -32,6 +32,10 @@ function data_cleaned = fr_cleaning_siteyear(Year,SiteId,stage,db_ini)
 %
 % Revisions:
 %
+% Dec 25, 2026 (Zoran)
+%   - Added try-catch-end around saving the stats in Derived_Variables.
+%     This enables running this function without having write permissions
+%     for the database folder.
 % Apr 6, 2026 (Zoran)
 %   - New feature: if there is a field "warnings" in an ini file the trace
 %     name and the warning will be listed at the end of the cleaning stage.
@@ -149,7 +153,12 @@ if stage == 1
     data_1st_stage_stats = rmfield(data_1st_stage_stats,'data_old');
     data_1st_stage_stats = rmfield(data_1st_stage_stats,'timeVector');
     pth_stats = fullfile(pth_proc,'Derived_Variables',[SiteId '_' yy_str '_FirstStage_stats']);
-    save(pth_stats,"data_1st_stage_stats");    
+    % Sometimes due to file permissions this step could fail and it's not critical.
+    % 
+    try
+        save(pth_stats,"data_1st_stage_stats");
+    catch
+    end
 end
 
 %------------------------------------------------------------------

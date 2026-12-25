@@ -1,32 +1,46 @@
 function gapFillUsingAltSensor_QAQC(siteID,yearIn,minR2)
 % gapFillUsingAltSensor_QAQC(siteID,yearIn,minR2) - test gap filling in the 2nd stage 
 %
+% Examples:
+%   - To check out all the gap filling with R^2 < 0.9:
+%       gapFillUsingAltSensor_QAQC('DSM',2026,0.9)
+%   - To check out all the gap filling using gapFillUsingAltSensor():
+%       gapFillUsingAltSensor_QAQC('DSM',2026,1)
+%
+%
 % Inputs:
 %  siteID           - site ID
 %  yearIn           - year
-%  minR2            - minimum R2, below this value the qaqc plots are created. Default 0
+%  minR2            - minimum R2, below this value the qaqc plots are created. Default 1
 %
 % Outputs:          - none
 %
 % Zoran Nesic                       File created:       Dec  9, 2026
-%                                   Last modification:  Dec 17, 2026
+%                                   Last modification:  Dec 25, 2026
 
 %
 % Revisions:
 %
+% Dec 25, 2026 (Zoran)
+%   - Added trace cleaning before doing QAQC. That way 1st stage clean data is 
+%     being passed to the 2nd stage instead of raw.
+%   - Bug fix: Fixed the line-fit calculation. The Alt and Main trace were reversed.
+%   - Bug fix: default minR2 was = 0. It should be 1 to plot all traces.
 
 
-arg_default('minR2',0)     % pause on each plot. Otherwise plots when R2< minR2
+arg_default('minR2',1)     % pause on each plot. Otherwise plots when R2< minR2
 
 % close qaqc figure if opened
 close(findobj('Type', 'figure', 'Name','gapFillUsingAltSensor_QAQC' ))    
 
 % Load all data into the memory space
 % Create ini file paths
-pth_proc = setFolderSeparator(fullfile(db_pth_root,'Calculation_Procedures\TraceAnalysis_ini',siteID,''));
+pth_proc = fullfile(db_pth_root,'Calculation_Procedures\TraceAnalysis_ini',siteID,'');
 ini_file_first  = fullfile(pth_proc,[siteID '_FirstStage.ini']);
 %ini_file_second = fullfile(pth_proc,[siteID '_SecondStage.ini']);
 trace_str = read_data(yearIn, siteID, ini_file_first);
+% Create 1st stage clean data.
+trace_str = fr_cleaning_siteyear(yearIn,siteID,1,db_pth_root);
 
 % Get all non-empty traces put in the workspace trace_str().data 
 for cntTr = 1:length(trace_str)
@@ -48,7 +62,8 @@ cntBadTraces = 0;
 for cntTraces = 1:length(allTraces2)
     strEva = allTraces2(cntTraces).ini.Evaluate1;
     % Evaluate all eval lines
-    eval(strEva);
+    %eval(strEva);
+    allTraces2(cntTraces) = evaluate_trace(allTraces2(cntTraces));
     if contains(strEva,cmdPatt,'IgnoreCase',true)       
         %fprintf('%3d - %s\n',cntTraces,strEva);
         indSt = strfind(strEva,cmdPatt);
@@ -99,8 +114,8 @@ function modelFit = qaqc_gapfilling(tv, mainTrace, secondaryTrace,minR2,mainTrac
     stdMult = 3;
     tv_dt = datetime(tv,'convertfrom','datenum');
 
-    [mainTrace_filtered,secondaryTrace_filtered, ~,p2, ~]= ta_clean_1to1_trace(mainTrace,secondaryTrace,stdMult,[],[]);
-    modelFit = fitlm(mainTrace_filtered,secondaryTrace_filtered);
+    [secondaryTrace_filtered,mainTrace_filtered, ~,p2, ~]= ta_clean_1to1_trace(secondaryTrace,mainTrace,stdMult,[],[]);
+    modelFit = fitlm(secondaryTrace_filtered,mainTrace_filtered);
 
     % plot only for low R^2
     if modelFit.Rsquared.Ordinary < minR2
